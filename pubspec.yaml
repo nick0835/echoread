@@ -66,6 +66,11 @@ dependencies:
   path_provider: ^2.1.5
   connectivity_plus: ^6.1.0
 
+# flutter_awesome_logger 4.1.0 的 switch 没覆盖 dio >=5.10 新增的
+# DioExceptionType.transformTimeout，AOT 编译（iOS 打包）直接报错，锁到 5.9.x。
+dependency_overrides:
+  dio: 5.9.2
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

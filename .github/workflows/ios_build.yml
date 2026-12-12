@@ -21,9 +21,15 @@ jobs:
           cache: true
 
       - name: Fetch dependencies
-        run: flutter pub get
+        # 用和本地同一套镜像源 + 强制按 pubspec.lock 解析：
+        # 否则 CI 会重新解析依赖、漂移到没验证过的新版本（dio 5.11 就是这样炸的）。
+        env:
+          PUB_HOSTED_URL: https://pub.flutter-io.cn
+        run: flutter pub get --enforce-lockfile
 
       - name: Build unsigned IPA
+        env:
+          PUB_HOSTED_URL: https://pub.flutter-io.cn
         run: flutter build ipa --release --no-codesign
 
       - name: Upload IPA artifact
