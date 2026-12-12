@@ -13,7 +13,9 @@ import UIKit
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
-    let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "JustListenKeychainPlugin")
+    guard let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "JustListenKeychainPlugin") else {
+      preconditionFailure("Unable to register the Keychain plugin")
+    }
     JustListenKeychainPlugin.register(with: registrar)
   }
 }
