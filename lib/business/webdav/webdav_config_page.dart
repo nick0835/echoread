@@ -145,6 +145,7 @@ class _WebDavConfigPageState extends State<WebDavConfigPage> {
     WebDavDirCache.clear();
     WebDavStore.clearShelf();
     await WebDavStore.clearConfig();
+    if (!mounted) return;
     Navigator.of(context).pop(false);
   }
 
