@@ -1077,6 +1077,13 @@ class WebDavCacheManager {
       if (response.statusCode != 200 && response.statusCode != 206) {
         LogUtils.loge('WEBDAV', 'GET ${entry.hrefPath} status=${response.statusCode}');
         WebDavApi.closeBody(response);
+        if (response.statusCode == 416 && offset > 0) {
+          if (job.abortReason != null) {
+            return _resultOf(job.abortReason, _FileResult.interrupted);
+          }
+          if (await part.exists()) await part.delete();
+          return _downloadFile(api, job, entry, target);
+        }
         // 5xx 是服务器暂时不行，等一会儿再试；4xx 是这个文件真拿不到。
         return response.statusCode >= 500 ? _FileResult.interrupted : _FileResult.failed;
       }
