@@ -1082,7 +1082,7 @@ class WebDavCacheManager {
             return _resultOf(job.abortReason, _FileResult.interrupted);
           }
           if (await part.exists()) await part.delete();
-          return _downloadFile(api, job, entry, target);
+          return await _downloadFile(api, job, entry, target);
         }
         // 5xx 是服务器暂时不行，等一会儿再试；4xx 是这个文件真拿不到。
         return response.statusCode >= 500 ? _FileResult.interrupted : _FileResult.failed;
