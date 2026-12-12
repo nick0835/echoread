@@ -38,7 +38,7 @@ class AudiobookshelfApi extends GetConnect {
     var resp = await post(headers: headers, "/login", {"username": username, "password": password});
     if (resp.status.code == OK && resp.body != null) {
       var respBean = UserAuthorize.fromJson(resp.body);
-      SPUtils.saveUserAuthInfo(jsonEncode(respBean));
+      await SPUtils.saveUserAuthInfo(jsonEncode(respBean));
       initUserInfo();
       return respBean;
     } else {
@@ -323,7 +323,7 @@ class AudiobookshelfApi extends GetConnect {
     var resp = await post(headers: headers, "/audiobookshelf/api/authorize", {});
     if (resp.status.code == OK && resp.body != null) {
       final authInfo = UserAuthorize.fromJson(Map<String, dynamic>.from(resp.body));
-      SPUtils.saveUserAuthInfo(jsonEncode(authInfo));
+      await SPUtils.saveUserAuthInfo(jsonEncode(authInfo));
       return authInfo;
     } else {
       return null;

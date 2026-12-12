@@ -79,7 +79,7 @@ class _WebDavConfigPageState extends State<WebDavConfigPage> {
     });
   }
 
-  WebDavConfig? _buildConfig() {
+  WebDavConfig? _buildConfig({bool insecureHttpConfirmed = false}) {
     _splitPastedUrl();
     final host = _host.text.trim().replaceAll(RegExp(r'/+$'), '');
     if (host.isEmpty) return null;
@@ -93,6 +93,7 @@ class _WebDavConfigPageState extends State<WebDavConfigPage> {
       username: _username.text.trim(),
       password: _password.text,
       rememberPassword: _rememberPassword,
+      insecureHttpConfirmed: insecureHttpConfirmed,
     );
   }
 
@@ -102,6 +103,7 @@ class _WebDavConfigPageState extends State<WebDavConfigPage> {
       ToastUtils.showError(context, 'webdav.host_required'.tr());
       return;
     }
+    if (!await _confirmInsecureHttp()) return;
     setState(() => _testing = true);
     final error = await WebDavApi(config).testConnection();
     if (!mounted) return;
@@ -119,7 +121,12 @@ class _WebDavConfigPageState extends State<WebDavConfigPage> {
       ToastUtils.showError(context, 'webdav.host_required'.tr());
       return;
     }
-    WebDavStore.saveConfig(config);
+    if (!await _confirmInsecureHttp()) return;
+    final acceptedConfig = _buildConfig(
+      insecureHttpConfirmed: _scheme == WebDavConfig.schemeHttp,
+    );
+    if (acceptedConfig == null) return;
+    await WebDavStore.saveConfig(acceptedConfig);
     if (!mounted) return;
     ToastUtils.showSuccess(context, 'webdav.saved'.tr());
     Navigator.of(context).pop(true);
@@ -137,8 +144,30 @@ class _WebDavConfigPageState extends State<WebDavConfigPage> {
     if (confirmed != true || !mounted) return;
     WebDavDirCache.clear();
     WebDavStore.clearShelf();
-    WebDavStore.clearConfig();
+    await WebDavStore.clearConfig();
     Navigator.of(context).pop(false);
+  }
+
+  Future<bool> _confirmInsecureHttp() async {
+    if (_scheme != WebDavConfig.schemeHttp) return true;
+    return await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: Text('webdav.insecure_http_title'.tr()),
+            content: Text('webdav.insecure_http_message'.tr()),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(false),
+                child: Text('webdav.cancel'.tr()),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(context).pop(true),
+                child: Text('webdav.insecure_http_continue'.tr()),
+              ),
+            ],
+          ),
+        ) ??
+        false;
   }
 
   Future<void> _pickTime({required bool start}) async {

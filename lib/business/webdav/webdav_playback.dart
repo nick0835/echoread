@@ -376,6 +376,10 @@ class WebDavPlayback {
       final config = WebDavStore.loadConfig();
       final bookPath = last?['bookPath'];
       if (last == null || config == null || bookPath == null) return;
+      if (config.scheme == WebDavConfig.schemeHttp &&
+          !config.insecureHttpConfirmed) {
+        return;
+      }
       final bookName = last['bookName'] ?? '';
       final progress = WebDavStore.loadProgress(bookPath);
       final prepared = await prepareResume(config, bookPath);
@@ -578,6 +582,10 @@ class WebDavPlayback {
     final stop = WebDavStore.loadSleepStop();
     final config = WebDavStore.loadConfig();
     if (stop == null || config == null) return false;
+    if (config.scheme == WebDavConfig.schemeHttp &&
+        !config.insecureHttpConfirmed) {
+      return false;
+    }
     final position = stop.startPosition < 0 ? 0.0 : stop.startPosition;
     _pausedAt = null; // 明确要求回到那一处，不要再自动回退几秒
     final now = nowPlaying();

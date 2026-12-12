@@ -22,21 +22,24 @@ class WebDavStore {
 
   // ------------------------------------------------------------ 服务器配置
 
-  static void saveConfig(WebDavConfig config) {
-    if (config.password.isNotEmpty) {
-      _sessionPassword = config.password;
-    } else {
-      // 没填密码（没勾「记住密码」）：只有服务器和账号都没换，才沿用本次运行期记住的那个。
-      // 换了服务器还带旧密码过去，等于把密码发给了别人。
-      final previous = loadConfig();
-      final sameAccount = previous != null &&
-          previous.scheme == config.scheme &&
-          previous.displayHost == config.displayHost &&
-          previous.rootPath == config.rootPath &&
-          previous.username == config.username;
-      if (!sameAccount) _sessionPassword = '';
-    }
-    SPUtils.prefs?.setString(_keyConfig, jsonEncode(config.toJson()));
+  static Future<void> saveConfig(WebDavConfig config) async {
+    final previous = loadConfig();
+    final sameAccount = previous != null &&
+        previous.scheme == config.scheme &&
+        previous.displayHost == config.displayHost &&
+        previous.rootPath == config.rootPath &&
+        previous.username == config.username;
+    final password = config.password.isNotEmpty
+        ? config.password
+        : sameAccount
+            ? previous.password
+            : '';
+    _sessionPassword = password;
+    await SPUtils.saveWebDavPassword(
+      config.rememberPassword ? password : null,
+    );
+    final storedConfig = config.toJson()..['password'] = '';
+    await SPUtils.prefs?.setString(_keyConfig, jsonEncode(storedConfig));
   }
 
   static WebDavConfig? loadConfig() {
@@ -47,15 +50,19 @@ class WebDavStore {
       if (decoded is! Map) return null;
       var config = WebDavConfig.fromJson(Map<String, dynamic>.from(decoded));
       if (config.host.trim().isEmpty) return null;
-      if (config.password.isEmpty && _sessionPassword.isNotEmpty) {
+      final password = config.rememberPassword
+          ? SPUtils.getWebDavPassword() ?? ''
+          : _sessionPassword;
+      if (config.password != password) {
         config = WebDavConfig(
           scheme: config.scheme,
           host: config.host,
           port: config.port,
           rootPath: config.rootPath,
           username: config.username,
-          password: _sessionPassword,
-          rememberPassword: false,
+          password: password,
+          rememberPassword: config.rememberPassword,
+          insecureHttpConfirmed: config.insecureHttpConfirmed,
         );
       }
       return config;
@@ -64,9 +71,10 @@ class WebDavStore {
     }
   }
 
-  static void clearConfig() {
+  static Future<void> clearConfig() async {
     _sessionPassword = '';
-    SPUtils.prefs?.remove(_keyConfig);
+    await SPUtils.saveWebDavPassword(null);
+    await SPUtils.prefs?.remove(_keyConfig);
   }
 
   // ---------------------------------------------------------------- 进度

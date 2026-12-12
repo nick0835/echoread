@@ -54,6 +54,7 @@ class WebDavConfig {
   final String username;
   final String password;
   final bool rememberPassword;
+  final bool insecureHttpConfirmed;
 
   const WebDavConfig({
     required this.scheme,
@@ -63,6 +64,7 @@ class WebDavConfig {
     required this.username,
     required this.password,
     required this.rememberPassword,
+    this.insecureHttpConfirmed = false,
   });
 
   /// 规范化后的根路径段（已解码，去掉首尾斜杠）。
@@ -110,6 +112,7 @@ class WebDavConfig {
         'username': username,
         'password': rememberPassword ? password : '',
         'rememberPassword': rememberPassword,
+        'insecureHttpConfirmed': insecureHttpConfirmed,
       };
 
   static WebDavConfig fromJson(Map<String, dynamic> json) {
@@ -125,6 +128,7 @@ class WebDavConfig {
       username: (json['username'] ?? '') as String,
       password: (json['password'] ?? '') as String,
       rememberPassword: json['rememberPassword'] == true,
+      insecureHttpConfirmed: json['insecureHttpConfirmed'] == true,
     );
   }
 }

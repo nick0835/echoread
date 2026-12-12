@@ -66,6 +66,7 @@ void main() async {
 
   SPUtils.prefs = await SharedPreferences.getInstance();
   CacheUtils.prefs = await SharedPreferences.getInstance();
+  await SPUtils.initializeSecureStorage();
   SPUtils.userAuthInfoBean = SPUtils.getUserAuthInfo();
   final savedServerAddress = SPUtils.getServerAddress();
   if (savedServerAddress != null && savedServerAddress.isNotEmpty) {

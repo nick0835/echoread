@@ -125,8 +125,13 @@ class _WebDavLibraryPageState extends State<WebDavLibraryPage> {
     super.initState();
     _folderView = SPUtils.prefs?.getString(_keyViewMode) == 'folders';
     _config = WebDavStore.loadConfig();
+    final needsHttpConfirmation = _config?.scheme == WebDavConfig.schemeHttp &&
+        _config?.insecureHttpConfirmed != true;
     if (_config == null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _openConfigFirstTime());
+    } else if (needsHttpConfirmation) {
+      _restoreShelf();
+      WidgetsBinding.instance.addPostFrameCallback((_) => _openSettings());
     } else {
       _restoreShelf();
       unawaited(_refreshCacheCounts());
@@ -401,6 +406,10 @@ class _WebDavLibraryPageState extends State<WebDavLibraryPage> {
       } else {
         Navigator.of(context).popUntil((route) => route.isFirst);
       }
+      return;
+    }
+    if (_config!.scheme == WebDavConfig.schemeHttp &&
+        !_config!.insecureHttpConfirmed) {
       return;
     }
     if (previousBaseUrl != _config!.baseUrl) {

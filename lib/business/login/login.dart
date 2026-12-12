@@ -27,7 +27,7 @@ class _LoginState extends State<Login> {
   final TextEditingController _serverAddressController = TextEditingController();
   final TextEditingController _usernameController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
-  String _serverScheme = 'http';
+  String _serverScheme = 'https';
   bool _rememberMe = false;
   bool _isLoading = false;
   bool _isAutoAuthorizing = SPUtils.userAuthInfoBean != null;
@@ -40,11 +40,7 @@ class _LoginState extends State<Login> {
     SPUtils.saveServerAddress(_serverAddressController.text);
     SPUtils.saveUserName(username);
     SPUtils.saveRememberPassword(_rememberMe);
-    if (_rememberMe) {
-      SPUtils.savePassword(password);
-    } else {
-      SPUtils.savePassword("");
-    }
+    await SPUtils.savePassword(_rememberMe ? password : '');
     final loginResponse = await AudiobookshelfApi().login(
       username,
       password,
@@ -55,7 +51,7 @@ class _LoginState extends State<Login> {
       return;
     }else{
       ToastUtils.showSuccess(context, 'login.success'.tr());
-      SPUtils.saveUserAuthInfo(jsonEncode(loginResponse));
+      await SPUtils.saveUserAuthInfo(jsonEncode(loginResponse));
       Get.to(Home());
     }
   }
@@ -80,6 +76,7 @@ class _LoginState extends State<Login> {
         ToastUtils.showError(context, 'login.need_credentials'.tr());
         return;
       }
+      if (_serverScheme == 'http' && !await _confirmInsecureHttp()) return;
       await netlogin(username, password);
       // 登录成功后的处理
     } catch (e) {
@@ -93,10 +90,35 @@ class _LoginState extends State<Login> {
         });
       }
     }
+
   }
+
+  Future<bool> _confirmInsecureHttp() async =>
+      await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text('webdav.insecure_http_title'.tr()),
+          content: Text('webdav.insecure_http_message'.tr()),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: Text('webdav.cancel'.tr()),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: Text('webdav.insecure_http_continue'.tr()),
+            ),
+          ],
+        ),
+      ) ??
+      false;
 
   Future<void> _autoAuthorizeIfNeeded() async {
     if (SPUtils.userAuthInfoBean == null) {
+      _isAutoAuthorizing = false;
+      return;
+    }
+    if (_serverScheme == 'http') {
       _isAutoAuthorizing = false;
       return;
     }
@@ -111,7 +133,7 @@ class _LoginState extends State<Login> {
       } else {
         ToastUtils.showError(context, 'login.auto_failed'.tr());
         SPUtils.userAuthInfoBean = null;
-        SPUtils.saveUserAuthInfo("");
+        await SPUtils.saveUserAuthInfo("");
         setState(() {
           _isAutoAuthorizing = false;
         });
@@ -122,7 +144,7 @@ class _LoginState extends State<Login> {
       }
       ToastUtils.showError(context, 'login.auto_failed_error'.tr(namedArgs: {'error': '$e'}));
       SPUtils.userAuthInfoBean = null;
-      SPUtils.saveUserAuthInfo("");
+      await SPUtils.saveUserAuthInfo("");
       setState(() {
         _isAutoAuthorizing = false;
       });

@@ -105,7 +105,7 @@ class _HomeUserState extends State<HomeUser> with WidgetsBindingObserver {
   }
 
   Future<void> _handleLogout() async {
-    SPUtils.clearUserLoginInfo();
+    await SPUtils.clearUserLoginInfo();
     ToastUtils.showSuccess(context, 'success.logged_out'.tr());
     Get.offAll(() => const Login());
   }
